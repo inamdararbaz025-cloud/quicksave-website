@@ -20,13 +20,28 @@
 <script>
 const input=document.getElementById('url'),box=document.getElementById('status');
 function show(message,kind=''){box.className='status'+(kind?' '+kind:'');box.replaceChildren(document.createTextNode(message));}
+async function downloadDirect(url){
+  show('Preparing your download…');
+  try{
+    const response=await fetch(url,{mode:'cors'});
+    if(!response.ok) throw new Error('Download request failed');
+    const blob=await response.blob();
+    if(!blob.size) throw new Error('Empty media file');
+    const objectUrl=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=objectUrl;a.download=(new URL(url)).pathname.split('/').pop()||'quicksave-media';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    show('Download started. Check your browser Downloads folder.');
+  }catch(err){
+    show('This server does not allow direct browser downloading (CORS). Tap Open media, then use your browser’s Download/Save option.');
+  }
+}
 document.getElementById('paste').addEventListener('click',async()=>{try{input.value=await navigator.clipboard.readText();show('Link pasted. Tap Check link.');}catch(e){input.focus();show('Clipboard access is unavailable here. Long-press the box and choose Paste.');}});
 document.getElementById('clear').addEventListener('click',()=>{input.value='';show('Link cleared. Paste another link when ready.');input.focus();});
 function check(){const raw=input.value.trim();if(!raw){show('Please paste a link first.','error');return;}let u;try{u=new URL(raw);}catch(e){show('Enter a complete link starting with https://','error');return;}if(!['https:','http:'].includes(u.protocol)){show('Only standard http or https links are supported.','error');return;}const h=u.hostname.toLowerCase().replace(/^www\./,'');const hostIs=(d)=>h===d||h.endsWith('.'+d);const ext=/\.(mp4|webm|mov|m4v|jpg|jpeg|png|gif|webp|mp3|m4a|wav)$/i.test(u.pathname);
 if(hostIs('youtube.com')||h==='youtu.be'||hostIs('youtube-nocookie.com'))show('YouTube link detected. QuickSave cannot extract YouTube videos. Use YouTube’s Download feature where available (such as Premium/offline viewing), or the creator’s authorized download link.');
 else if(hostIs('instagram.com'))show('Instagram link detected. QuickSave cannot fetch Instagram media. Use Instagram’s own download or save options where available.');
 else if(hostIs('pinterest.com')||h==='pin.it')show('Pinterest link detected. QuickSave cannot extract Pinterest media. Use Pinterest’s built-in download option where available.');
-else if(ext){show('Direct media file link detected. If you own this file or have permission, open it in your browser and use the browser’s download/save option. ');const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open media ↗';box.appendChild(a);}
+else if(ext){show('Direct media file detected. Only download content you own or have permission to save. ');const download=document.createElement('button');download.type='button';download.textContent='Download video';download.style.margin='8px 8px 0 0';download.addEventListener('click',()=>downloadDirect(u.href));const open=document.createElement('a');open.href=u.href;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Open media ↗';box.append(download,open);}
 else show('This looks like a webpage, not a direct media file. QuickSave cannot extract media from this site. Use its official save/export option.');}
 document.getElementById('check').addEventListener('click',check);input.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
 </script></body></html>
